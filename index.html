@@ -314,14 +314,17 @@ body:has(#home:not([style*="none"])) .house,body:has(#home:not([style*="none"]))
 body:has(#home:not([style*="none"])) .room *{pointer-events:none}
 body:has(#home:not([style*="none"])) #srch input{-webkit-appearance:none;appearance:none}
 body:has(#home:not([style*="none"])) #srch input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
-#exitSheet{display:none;position:fixed;inset:0;background:#000b;z-index:95;align-items:flex-end;justify-content:center}
-#exitSheet.on{display:flex}
-.ex-box{width:100%;max-width:480px;background:#0f1a2b;border:1px solid #22e6f244;border-bottom:0;border-radius:24px 24px 0 0;padding:26px 20px 32px;text-align:center;color:#fff;display:grid;gap:20px;font-size:18px;font-weight:800;transform:translateY(100%);animation:exUp .28s ease-out forwards}
-@keyframes exUp{to{transform:none}}
-.ex-btns{display:flex;gap:12px}.ex-btns button{flex:1;padding:15px;border-radius:14px;font-size:17px;font-weight:800;border:0}
-.ex-yes{background:#d9485a;color:#fff}.ex-no{background:#22e6f2;color:#06202a}
-.back.backHint{position:relative;z-index:120;transform-origin:var(--ox,50%) 50%;animation:bkHint 1.6s ease-in-out infinite;box-shadow:0 0 0 3px #22e6f2,0 0 26px #22e6f2}
-@keyframes bkHint{0%,100%{transform:scale(1)}35%,65%{transform:scale(2.1)}}
+
+/* ===== v3: contact modal (dark, centred, neon border) ===== */
+#contactBtn{display:none!important}
+#contactSheet{align-items:center;background:#000c}
+#contactSheet .cs-box{width:calc(100% - 44px);max-width:340px;background:linear-gradient(165deg,#111e33,#0a1322);color:#fff;border:2px solid #22e6f2;border-radius:26px;padding:30px 20px 22px;gap:14px;box-shadow:0 0 22px #22e6f2aa,inset 0 0 18px #22e6f222;animation:csPop .22s ease-out}
+@keyframes csPop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+#contactSheet #csTitle{font-size:17px;color:#d6eef7}
+#contactSheet #csNum{font-size:26px;font-weight:800;color:#22e6f2;text-shadow:0 0 10px #22e6f299;letter-spacing:1px;-webkit-user-select:text;user-select:text}
+#contactSheet .cs-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px;border-radius:16px;font-size:17px;font-weight:800;text-decoration:none;border:2px solid #22e6f2;background:#22e6f2;color:#06202a}
+#contactSheet .cs-btn.wa{background:#25d366;border-color:#25d366;color:#052e16}
+#contactSheet .cs-x{position:absolute;top:10px;right:12px;left:auto;width:34px;height:34px;border-radius:50%;border:1px solid #ffffff22;background:#ffffff10;color:#fff;font-size:15px}
 </style>
 </head>
 <body>
@@ -404,7 +407,6 @@ body:has(#home:not([style*="none"])) #srch input::-webkit-search-cancel-button{-
 <p id="sMsg" class="order-msg" style="color:#c62828"></p></div>
 <div class="pf-bar"><button onclick="closeSec()">Cancel</button><button class="pf-save" onclick="saveSec()">Save</button></div></div>
 <div id="scanBox"><video id="scanVid" playsinline muted></video><p>بارکۆدەکە بخەرە ناو کامێراوە</p><button onclick="closeScan()">داخستن</button></div>
-<div id="exitSheet"><div class="ex-box"><b id="exTxt"></b><div class="ex-btns"><button class="ex-yes" id="exYes"></button><button class="ex-no" id="exNo"></button></div></div></div>
 <script>
 const rooms=[
 {ck:"فڕن و بەیکەری",ar:"المخبز والمعجنات",en:"Bakery",items:["نانی ڕۆژانە", "سەموون", "نانی تەنوور", "کێک", "کێکی بچووک", "کولێرە", "بیسکویت", "بەقلاوە", "کرواسان", "دۆناتس", "پیتزا", "نانی تۆست", "کێکی لەدایکبوون", "پاستری", "نانی چەور", "شیرنی"],icons:["🍞", "🥖", "🫓", "🎂", "🧁", "🍪", "🍘", "🥮", "🥐", "🍩", "🍕", "🍞", "🎂", "🥧", "🥯", "🍬"]},
@@ -905,30 +907,14 @@ sortCP();buildCards();
  new MutationObserver(sync).observe(h,{attributes:true,attributeFilter:["style"]});sync();
 })();
 
-/* ===== v2: back button -> exit question, no long-press menu, search clean ===== */
+/* ===== v3: no long-press menu, clean search, contact modal ===== */
 (function(){
- const T={ck:["تە دڤێت ژ بەرنامەی دەرکەڤی؟","✅ بەلێ","❎ نەخێر"],ar:["هل تريد الخروج من التطبيق؟","✅ نعم","❎ لا"],en:["Do you want to exit the app?","✅ Yes","❎ No"]};
- const sh=$("exitSheet");let isOpen=false,leaving=false,hint=null;
- function visBack(){return [...document.querySelectorAll(".back")].find(b=>b.offsetParent!==null&&b.getBoundingClientRect().width>0)}
- function openExit(){const t=T[lang]||T.ck;$("exTxt").textContent=t[0];$("exYes").textContent=t[1];$("exNo").textContent=t[2];
-  sh.classList.add("on");isOpen=true;const b=visBack();
-  if(b){const r=b.getBoundingClientRect();b.style.setProperty("--ox",(r.left+r.width/2<innerWidth/2)?"0%":"100%");b.classList.add("backHint");hint=b}}
- function closeExit(){sh.classList.remove("on");isOpen=false;if(hint){hint.classList.remove("backHint");hint=null}}
- function overlay(){for(const id of ["zoom","contactSheet","shareSheet","instSheet"]){const e=$(id);if(e&&getComputedStyle(e).display!=="none"){e.style.display="none";return true}}
-  const m=$("menu");if(m&&m.style.display==="block"){m.style.display="none";return true}return false}
- try{history.replaceState({pg:"base"},"");history.pushState({pg:"app"},"")}catch(e){}
- window.addEventListener("popstate",()=>{if(leaving)return;try{history.pushState({pg:"app"},"")}catch(e){}
-  if(overlay())return;if(isOpen){closeExit();return}openExit()});
- $("exNo").onclick=closeExit;sh.onclick=e=>{if(e.target===sh)closeExit()};
- const BYE={ck:"دوگمەی back جارێکی تر دابگرە بۆ دەرچوون",ar:"اضغط زر الرجوع مرة أخرى للخروج",en:"Press back once more to exit"};
- function arm(){if(!leaving)return;leaving=false;try{if(history.state&&history.state.pg==="base")history.pushState({pg:"app"},"")}catch(e){}}
- $("exYes").onclick=()=>{leaving=true;closeExit();history.back();setTimeout(()=>{try{window.close()}catch(e){}toast(BYE[lang]||BYE.ck);setTimeout(arm,5000)},150)};
- document.addEventListener("visibilitychange",()=>{if(!document.hidden)arm()});
- window.addEventListener("pageshow",arm);
  const hs=document.querySelector(".house");if(hs)hs.addEventListener("contextmenu",e=>e.preventDefault());
  const clearQ=()=>{const q=$("sq");if(q&&document.activeElement!==q)q.value="";const r=$("sres");if(r)r.className=""};
  const _bc=buildCards;buildCards=function(){_bc();clearQ()};
  const _sh=show;show=function(id){_sh(id);if(id==="admin"||id==="adminLogin")clearQ()};
+ const CL={ck:["📞 پەیوەندیێ بکە","پەیوەندیمان پێوە بکە"],ar:["📞 اتصال","اتصل بنا"],en:["📞 Call","Contact us"]};
+ const _oc=openContact;openContact=function(){_oc();const l=CL[lang]||CL.ck;$("csCall").textContent=l[0];$("csTitle").textContent=l[1];$("csWa").textContent="💬 WhatsApp"};
 })();
 
 loadCatalog();
