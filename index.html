@@ -920,7 +920,11 @@ sortCP();buildCards();
  window.addEventListener("popstate",()=>{if(leaving)return;try{history.pushState({pg:"app"},"")}catch(e){}
   if(overlay())return;if(isOpen){closeExit();return}openExit()});
  $("exNo").onclick=closeExit;sh.onclick=e=>{if(e.target===sh)closeExit()};
- $("exYes").onclick=()=>{leaving=true;closeExit();history.back();setTimeout(()=>{history.back();setTimeout(()=>{try{window.close()}catch(e){}},200)},150)};
+ const BYE={ck:"دوگمەی back جارێکی تر دابگرە بۆ دەرچوون",ar:"اضغط زر الرجوع مرة أخرى للخروج",en:"Press back once more to exit"};
+ function arm(){if(!leaving)return;leaving=false;try{if(history.state&&history.state.pg==="base")history.pushState({pg:"app"},"")}catch(e){}}
+ $("exYes").onclick=()=>{leaving=true;closeExit();history.back();setTimeout(()=>{try{window.close()}catch(e){}toast(BYE[lang]||BYE.ck);setTimeout(arm,5000)},150)};
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)arm()});
+ window.addEventListener("pageshow",arm);
  const hs=document.querySelector(".house");if(hs)hs.addEventListener("contextmenu",e=>e.preventDefault());
  const clearQ=()=>{const q=$("sq");if(q&&document.activeElement!==q)q.value="";const r=$("sres");if(r)r.className=""};
  const _bc=buildCards;buildCards=function(){_bc();clearQ()};
