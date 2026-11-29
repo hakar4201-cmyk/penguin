@@ -133,6 +133,7 @@ def main():
     h = must(h, OLD_PHONE, phone, 2)
     h = must(h, OLD_TAGLINE, a.tagline)
     h = must(h, OLD_NAME, name)
+    h = re.sub(r"<!--logo-->.*?<!--/logo-->", '<img class="hlogo" src="icon-192.png" alt="">', h, flags=re.S)
     m = re.search(r'(<img class="bgimg"[^>]*src=")data:image/[a-z]+;base64,[A-Za-z0-9+/=]+(")', h)
     if not m:
         sys.exit("!! background image tag not found")
