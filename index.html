@@ -382,6 +382,20 @@ body:has(#services[style*="block"]) .svc-date .dw{font-size:15px;line-height:1.2
 #shareSheet #shTG{background:#229ed9!important;border-color:#229ed9!important;color:#fff}
 #shareSheet .cs-btn:last-child{color:#22e6f2;border-color:rgba(34,230,242,.45)!important}
 #shareSheet .cs-x{position:absolute;top:10px;right:12px;left:auto;width:34px;height:34px;border-radius:50%;border:1px solid #ffffff22;background:#ffffff10;color:#fff;font-size:15px}
+
+/* ===== v8: sections page, type chooser, archive ===== */
+#secType{display:none;position:fixed;inset:0;background:#000c;z-index:90;align-items:center;justify-content:center}
+#secType.on{display:flex}
+#secType .cs-box{width:calc(100% - 44px);max-width:340px;background:linear-gradient(165deg,#111e33,#0a1322);color:#fff;border:1.5px solid rgba(34,230,242,.55);border-radius:26px;padding:30px 20px 22px;gap:12px;box-shadow:0 0 10px rgba(34,230,242,.18);animation:csPop .22s ease-out;text-align:center}
+#secType .cs-box>b{font-size:17px;color:#d6eef7}
+#secType .cs-btn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px;border-radius:16px;font-size:17px;font-weight:800;background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.16)}
+#secType .cs-btn small{font-size:12px;font-weight:600;color:#9db0c4}
+#secType #stSp{color:#ffd23f;border-color:rgba(255,210,63,.55)}
+#secType .cs-x{position:absolute;top:10px;right:12px;left:auto;width:34px;height:34px;border-radius:50%;border:1px solid #ffffff22;background:#ffffff10;color:#fff;font-size:15px}
+#admin .arch-search{display:flex;gap:8px;margin:6px 0 12px;align-items:center}
+#admin .arch-search input{flex:1 1 0;width:auto;min-width:0;margin:0;box-sizing:border-box}
+#admin .arch-search .action{flex:none;margin:0;white-space:nowrap}
+.ord .items li small{color:#7b7384}
 </style>
 </head>
 <body>
@@ -426,8 +440,9 @@ body:has(#services[style*="block"]) .svc-date .dw{font-size:15px;line-height:1.2
 <div class="section-head"><h2>🔐 بەڕێوەبەر</h2><button class="back" onclick="goHome()">← ڤەگەڕیان</button></div>
 <div class="login-box"><input type="password" id="adminPassInput" autocomplete="new-password" placeholder="وشەی نهێنی" onkeydown="if(event.key==='Enter')submitAdmin()"><button class="order-btn" onclick="submitAdmin()">چوونەژوورەوە</button><p id="loginErr" class="order-msg" style="color:#c62828"></p></div>
 </section>
-<section id="admin"><div id="admMain"><div class="section-head"><h2>🔐 بەڕێوەبەر</h2><button class="back" onclick="closeAdmin()">← دەرچوون</button></div><button class="adm-sec" onclick="openShip()"><span>🚚 بەهای گەهاندن و WhatsApp</span></button><button class="adm-sec" onclick="openSched()"><span>🕒 کاتی کارکردن</span><small id="schedSt"></small></button><button class="adm-sec" onclick="openHold()"><span>گرتن ⏱️</span><small id="holdSt"></small></button><button class="adm-sec" onclick="openSpecial()"><span>⭐ بەشێ تایبەت</span><small id="spSt"></small></button><button class="adm-sec" id="statBtn" onclick="openStats()"><span>📊 داتای گشتی</span></button><button class="adm-sec" id="ordBtn" onclick="openOrders()">📦 داواکارییەکان</button><div id="admSections"></div></div>
-<div id="admOrders" style="display:none"><div class="section-head"><h2>📦 داواکارییەکان</h2><button class="back" onclick="closeOrders()">← ڤەگەڕیان</button></div><div id="ordList"></div></div>
+<section id="admin"><div id="admMain"><div class="section-head"><h2>🔐 بەڕێوەبەر</h2><button class="back" onclick="closeAdmin()">← دەرچوون</button></div><button class="adm-sec" onclick="openShip()"><span>🚚 بەهای گەهاندن و WhatsApp</span></button><button class="adm-sec" onclick="openSched()"><span>🕒 کاتی کارکردن</span><small id="schedSt"></small></button><button class="adm-sec" onclick="openHold()"><span>گرتن ⏱️</span><small id="holdSt"></small></button><button class="adm-sec" id="statBtn" onclick="openStats()"><span>📊 داتای گشتی</span></button><button class="adm-sec" id="secBtn" onclick="openSecs()"><span>➕ بەشی نوێ</span></button><button class="adm-sec" id="ordBtn" onclick="openOrders()"><span>🗂️ ئەرشیفی داواکارییەکان</span></button></div>
+<div id="admSecs" style="display:none"><div class="section-head"><h2>➕ بەشی نوێ</h2><button class="back" onclick="closeSecs()">← ڤەگەڕیان</button></div><div id="admSections"></div><button class="fab" onclick="askSecType()" aria-label="add">+</button></div>
+<div id="admOrders" style="display:none"><div class="section-head"><h2>🗂️ ئەرشیفی داواکارییەکان</h2><button class="back" onclick="closeOrders()">← ڤەگەڕیان</button></div><div class="arch-search"><input id="archQ" name="arch-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="ژمارەی موبایلی کڕیار..." onkeydown="if(event.key==='Enter')archSearch()"><button class="action" onclick="archSearch()">🔎 گەڕان</button></div><div id="ordList"></div></div>
 <div id="admShip" style="display:none"><div class="section-head"><h2>🚚 بەهای گەهاندن</h2><button class="back" onclick="closeShip()">← ڤەگەڕیان</button></div>
 <div class="login-box" style="max-width:none;margin:0"><p>ئەگەر بەهای داواکاری <b>کەمتر</b> بێت لە:</p><input id="shT" inputmode="numeric"><p>ئەوا بەهای گەهاندن:</p><input id="shA" inputmode="numeric"><p>ئەگەر بەهای داواکاری <b>زیاتر</b> بێت لە هەمان بڕ، بەهای گەهاندن:</p><input id="shB" inputmode="numeric"><p>ژمارەی WhatsApp ـی تۆ بە کۆدی وڵاتەوە (نموونە: 9647501234567):</p><input id="shWa" inputmode="tel"><button class="order-btn" onclick="saveShip()">پاشەکەوتکردن</button><button class="order-btn" id="tgBtn" style="background:#2a2433;display:none" onclick="testTg()">📨 تاقیکردنەوەی Telegram</button><button class="order-btn" style="background:#2a2433" onclick="setTgHook()">🔗 چالاککردنی دوگمەکانی Telegram</button><p id="shMsg" class="order-msg"></p></div></div>
 <div id="admHold" style="display:none"><div class="section-head"><h2>گرتن ⏱️</h2><button class="back" onclick="closeHold()">← ڤەگەڕیان</button></div>
@@ -461,9 +476,11 @@ body:has(#services[style*="block"]) .svc-date .dw{font-size:15px;line-height:1.2
 <div class="pf-body"><label>ناوی بەش بە کوردی <i>*</i></label><input id="sCk" class="pf-full" dir="rtl"><label>الاسم بالعربية <i>*</i></label><input id="sAr" class="pf-full" dir="rtl"><label>Name in English <i>*</i></label><input id="sEn" class="pf-full" dir="ltr">
 <label>ئیمۆجی <small>(ئارەزوومەندانە)</small></label><input id="sEmoji" class="pf-full" maxlength="4">
 <label>وێنە <small>(لەجێی ئیمۆجی)</small></label><div class="pf-photo" id="sPrev">🖼️</div><div class="pf-row"><label class="pf-btn">📷 کامێرا<input type="file" accept="image/*" capture="environment" hidden onchange="pickSecImg(this)"></label><label class="pf-btn">🖼️ گەلەری<input type="file" accept="image/*" hidden onchange="pickSecImg(this)"></label><button class="pf-btn" style="background:#fff" onclick="clearSecImg()">✕</button></div>
+<div class="adm-sec" id="sSpRow" style="display:none"><span>⭐ بەشی تایبەت</span><label class="sw"><input type="checkbox" id="sSpSw" onchange="setSpOn(this.checked)"><i></i></label></div><div id="spBlk" style="display:none"><label>⭐ ناوی براند <i>*</i></label><input id="sBrand" class="pf-full" dir="rtl" placeholder="ناوی ئەو مارکێتە"><label>وێنەی براند <small>(ئارەزوومەندانە)</small></label><div class="pf-photo" id="sBPrev">🖼️</div><div class="pf-row"><label class="pf-btn">🖼️ گەلەری<input type="file" accept="image/*" hidden onchange="pickBrandImg(this)"></label><button class="pf-btn" style="background:#fff" onclick="clearBrandImg()">✕</button></div><label>🚚 سنووری کۆی کڕین (د.ع)</label><input id="sShT" class="pf-full" inputmode="numeric" dir="ltr"><label>🚚 گەهاندن ئەگەر کۆ کەمتر بێت لە سنوور (د.ع)</label><input id="sShA" class="pf-full" inputmode="numeric" dir="ltr"><label>🚚 گەهاندن ئەگەر کۆ بگاتە سنوور (٠ = بێ بەرامبەر)</label><input id="sShB" class="pf-full" inputmode="numeric" dir="ltr"></div>
 <p id="sMsg" class="order-msg" style="color:#c62828"></p></div>
 <div class="pf-bar"><button onclick="closeSec()">Cancel</button><button class="pf-save" onclick="saveSec()">Save</button></div></div>
 <div id="scanBox"><video id="scanVid" playsinline muted></video><p>بارکۆدەکە بخەرە ناو کامێراوە</p><button onclick="closeScan()">داخستن</button></div>
+<div id="secType" onclick="if(event.target===this)closeSecType()"><div class="cs-box"><button class="cs-x" onclick="closeSecType()">✕</button><b>ئەم بەشە چ جۆرێکە؟</b><button class="cs-btn" id="stGen" onclick="newSecTyped(0)">🛍️ گشتی<small>بەشێکی ئاسایی وەک بەشەکانی تر</small></button><button class="cs-btn" id="stSp" onclick="newSecTyped(1)">⭐ تایبەت<small>براندی تایبەت: ناو، وێنە و گەهاندنی جیا</small></button></div></div>
 <script>
 const rooms=[
 {ck:"فڕن و بەیکەری",ar:"المخبز والمعجنات",en:"Bakery",items:["نانی ڕۆژانە", "سەموون", "نانی تەنوور", "کێک", "کێکی بچووک", "کولێرە", "بیسکویت", "بەقلاوە", "کرواسان", "دۆناتس", "پیتزا", "نانی تۆست", "کێکی لەدایکبوون", "پاستری", "نانی چەور", "شیرنی"],icons:["🍞", "🥖", "🫓", "🎂", "🧁", "🍪", "🍘", "🥮", "🥐", "🍩", "🍕", "🍞", "🎂", "🥧", "🥯", "🍬"]},
@@ -1003,6 +1020,77 @@ sortCP();buildCards();
   if(API_ON){try{await loadOrders()}catch(e){err=e&&e.status?"http "+e.status:String(e&&e.message||e)}}
   renderOrders();
   if(err)$("ordList").insertAdjacentHTML("afterbegin",'<p class="order-msg" style="color:#c62828">⚠️ نەتوانرا داواکارییەکان بهێنرێن ('+esc(err)+')</p>')};
+})();
+
+/* ===== v8: sections page (general / special) + orders archive ===== */
+(function(){
+ let spOn=false,bImg="";
+ window.openSecs=function(){$("admMain").style.display="none";$("admSecs").style.display="block";renderAdmin();window.scrollTo(0,0)};
+ window.closeSecs=function(){$("admSecs").style.display="none";$("admMain").style.display="block";renderAdmin()};
+ window.askSecType=function(){$("secType").classList.add("on")};
+ window.closeSecType=function(){$("secType").classList.remove("on")};
+ window.setSpOn=function(on){spOn=!!on;$("spBlk").style.display=spOn?"block":"none";$("sSpSw").checked=spOn};
+ window.newSecTyped=function(sp){closeSecType();newSec();setSpOn(!!sp);$("sSpRow").style.display="none"};
+ window.pickBrandImg=function(inp){const f=inp.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const m=Math.max(im.width,im.height),sc=Math.min(1,240/m),c=document.createElement("canvas");c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);bImg=c.toDataURL("image/jpeg",.85);$("sBPrev").innerHTML='<img src="'+bImg+'">'};im.src=rd.result};rd.readAsDataURL(f);inp.value=""};
+ window.clearBrandImg=function(){bImg="";$("sBPrev").innerHTML="🖼️"};
+ const _fs=fillSec;fillSec=function(r){_fs(r);
+  const s=(sIdx>=0&&special[sIdx]&&special[sIdx].on)?special[sIdx]:null,sh=(s&&s.ship)||{};
+  bImg=s?(s.img||""):"";$("sBrand").value=s?(s.name||""):"";
+  $("sShT").value=sh.t==null?"":sh.t;$("sShA").value=sh.a==null?"":sh.a;$("sShB").value=sh.b==null?"":sh.b;
+  $("sBPrev").innerHTML=bImg?'<img src="'+bImg+'">':"🖼️";setSpOn(!!s);$("sSpRow").style.display=sIdx>=0?"flex":"none"};
+ const _svSec=saveSec;saveSec=function(){
+  if(spOn&&!$("sBrand").value.trim()){$("sMsg").textContent="⚠️ ناوی براند بنووسە";return}
+  const isNew=sIdx<0;_svSec();
+  if($("secForm").style.display!=="none")return;
+  const i=isNew?rooms.length-1:sIdx;
+  if(spOn){const t=$("sShT").value.trim(),a=$("sShA").value.trim(),b=$("sShB").value.trim();
+   special[i]={on:true,name:$("sBrand").value.trim(),img:bImg,ship:(t||a||b)?{t:+t||0,a:+a||0,b:+b||0}:undefined}}
+  else if(special[i])delete special[i];
+  try{localStorage.setItem("ph_special",JSON.stringify(special))}catch(e){}
+  if(API_ON)push("special",special);
+  if(spCur!=null&&!isSp(spCur))setSp(null);
+  buildCards();renderAdmin()};
+ /* list of all sections lives on its own page now */
+ const _raF=renderAdmin;renderAdmin=function(){_raF();
+  const box=$("admSections");
+  if(box)box.innerHTML=rooms.map((r,i)=>{if(isDel(r))return"";const off=hid.has(r.id),sp=special[i]&&special[i].on;
+   return `<div class="adm-sec"><span onclick="openAdmSec(${i})" style="flex:1;cursor:pointer">${sp?"⭐ ":""}${esc(r.ck)}<small class="${off?"off":"on2"}">${off?"شاراوە":"پیشاندراو"}</small><small>${customProducts.filter(p=>p.room===i).length}</small></span><button class="gear" onclick="editSec(${i})">⚙️</button><button class="gear" onclick="delSec(${i})">🗑️</button><label class="sw"><input type="checkbox" ${off?"":"checked"} onchange="togSec(${i},this.checked)"><i></i></label></div>`}).join("");
+  const ob=$("ordBtn");if(ob)ob.innerHTML="<span>🗂️ ئەرشیفی داواکارییەکان</span>"};
+ const _oas=openAdmSec;openAdmSec=function(i){$("admSecs").style.display="none";_oas(i)};
+ const _cas=closeAdmSec;closeAdmSec=function(){_cas();$("admMain").style.display="none";$("admSecs").style.display="block";renderAdmin()};
+ const _sa8=submitAdmin;submitAdmin=async function(){await _sa8();$("admSecs").style.display="none"};
+ /* ---- orders archive: search by customer phone ---- */
+ let arch=[];
+ const nd=s=>String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/\D/g,"").replace(/^0+/,"");
+ const msg=(t,c)=>'<p class="order-msg" style="color:'+(c||"#7b7384")+'">'+t+'</p>';
+ loadOrders=async function(){};
+ openOrders=function(){$("admMain").style.display="none";$("admSecView").style.display="none";$("admOrders").style.display="block";
+  arch=[];$("archQ").value="";$("ordList").innerHTML=msg("ژمارەی موبایلی کڕیار بنووسە بۆ دۆزینەوەی داواکارییەکانی");window.scrollTo(0,0)};
+ window.archSearch=async function(){const d=nd($("archQ").value),L=$("ordList");
+  if(d.length<4){L.innerHTML=msg("⚠️ لانیکەم ٤ ژمارە بنووسە","#c62828");return}
+  L.innerHTML=msg("...");
+  try{
+   if(API_ON){const r=await api("/admin/orders?phone="+encodeURIComponent(d));arch=Array.isArray(r.orders)?r.orders:[]}
+   else arch=(Array.isArray(orders)?orders:[]).filter(o=>nd(o.phone).includes(d)).slice().reverse();
+   renderArch()
+  }catch(e){L.innerHTML=msg("⚠️ نەتوانرا بگەڕێت ("+esc(e&&e.status?"http "+e.status:(e&&e.message)||e)+")","#c62828")}};
+ function renderArch(){const L=$("ordList");
+  if(!arch.length){L.innerHTML=msg("هیچ داواکارییەک بۆ ئەم ژمارەیە نەدۆزرایەوە");return}
+  const sum=arch.filter(o=>o.st!=="cancel"&&o.st!=="na").reduce((t,o)=>t+(Number(o.total)||0),0);
+  L.innerHTML='<div class="stat-note" style="margin:0 0 8px"><b>'+arch.length+'</b> داواکاری · کۆی گشتی: <b>'+money(sum)+'</b></div>'+arch.map((o,k)=>{try{
+   const items=Array.isArray(o.items)?o.items:[];
+   const loc=o.loc&&o.loc.lat!=null?'<div>🗺️ <a href="https://maps.google.com/?q='+esc(o.loc.lat)+','+esc(o.loc.lng)+'" target="_blank" rel="noopener">Google Maps</a></div>':"";
+   return '<div class="ord"><div><b>'+esc(o.no||("#"+o.id))+'</b> · '+esc(o.date||"")+' · '+(ST[o.st]||esc(o.st))+'</div>'
+    +'<div>👤 '+esc(o.name||"")+' · <a href="tel:'+esc(o.phone||"")+'">'+esc(o.phone||"")+'</a></div>'
+    +(o.brand?'<div>📂 '+esc(o.brand)+'</div>':"")+'<div>📍 '+esc(o.addr||"")+'</div>'+loc
+    +(o.note?'<div style="background:#fff3bf;border-radius:8px;padding:6px 8px;margin:4px 0">🟨 '+esc(o.note)+'</div>':"")
+    +'<ul class="items">'+items.map(i=>'<li>'+esc(i&&i.name||"")+' × '+esc(i&&i.n||1)+(i&&i.price?' <small>— '+money((Number(i.price)||0)*(Number(i.n)||1))+'</small>':"")+'</li>').join("")+'</ul>'
+    +'<div>کۆی کاڵا: '+money(Number(o.sub)||0)+' · 🚚 '+((Number(o.fee)||0)?money(Number(o.fee)):"بێ بەرامبەر")+'</div>'
+    +'<div><b>کۆی گشتی: '+money(Number(o.total)||0)+'</b></div>'
+    +'<div class="st">'+Object.keys(ST).map(s=>'<button class="'+(o.st===s?"on":"")+'" onclick="archSt('+k+',\''+s+'\')">'+ST[s]+'</button>').join("")+'</div></div>'
+  }catch(e){return '<div class="ord">⚠️ '+esc((o&&o.no)||"?")+' — '+esc(e.message)+'</div>'}}).join("")}
+ window.archSt=function(k,s){const o=arch[k];if(!o)return;const was=o.st;o.st=s;renderArch();
+  if(API_ON)api("/admin/order-status",{method:"POST",body:JSON.stringify({id:o.id,status:s})}).catch(()=>{o.st=was;renderArch();toast("⚠️ دۆخەکە پاشەکەوت نەکرا")})};
 })();
 
 loadCatalog();

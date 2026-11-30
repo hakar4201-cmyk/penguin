@@ -300,14 +300,25 @@ export async function onRequest({ request, env }) {
         return J({ ok: true });
       }
       if (path === "/admin/orders" && m === "GET") {
+        const mapOrder = (r) => {
+          let d = {};
+          try { d = JSON.parse(r.data); } catch (e) {}
+          const t = new Date(new Date(r.created).getTime() + 3 * 3600e3).toISOString();
+          return { id: r.id, no: "#" + (1000 + r.id), date: t.slice(0, 10) + " " + t.slice(11, 16), st: r.status, ...d };
+        };
+        if (url.searchParams.has("phone")) {
+          const ph = String(url.searchParams.get("phone") || "")
+            .replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660))
+            .replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x6f0))
+            .replace(/\D/g, "").replace(/^0+/, "");
+          if (ph.length < 4) return J({ orders: [] });
+          const ar = ph.replace(/\d/g, (c) => "٠١٢٣٤٥٦٧٨٩"[+c]);
+          const norm = "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(json_extract(data, '$.phone'), ' ', ''), '-', ''), '+', ''), '(', ''), ')', '')";
+          const rows = (await db.prepare("SELECT id, created, status, data FROM orders WHERE " + norm + " LIKE ? OR " + norm + " LIKE ? ORDER BY id DESC LIMIT 100").bind("%" + ph + "%", "%" + ar + "%").all()).results || [];
+          return J({ orders: rows.map(mapOrder) });
+        }
         const rows = (await db.prepare("SELECT id, created, status, data FROM orders ORDER BY id DESC LIMIT 300").all()).results || [];
-        return J({
-          orders: rows.map((r) => {
-            const d = JSON.parse(r.data);
-            const t = new Date(new Date(r.created).getTime() + 3 * 3600e3).toISOString();
-            return { id: r.id, no: "#" + (1000 + r.id), date: t.slice(0, 10) + " " + t.slice(11, 16), st: r.status, ...d };
-          }),
-        });
+        return J({ orders: rows.map(mapOrder) });
       }
       if (path === "/admin/order-status" && m === "POST") {
         const b = await request.json().catch(() => ({}));
