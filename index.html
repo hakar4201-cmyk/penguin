@@ -396,6 +396,19 @@ body:has(#services[style*="block"]) .svc-date .dw{font-size:15px;line-height:1.2
 #admin .arch-search input{flex:1 1 0;width:auto;min-width:0;margin:0;box-sizing:border-box}
 #admin .arch-search .action{flex:none;margin:0;white-space:nowrap}
 .ord .items li small{color:#7b7384}
+
+/* ===== v9: Excel import (section products page) ===== */
+#admin .imp-row{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px}
+#admin .imp-row .action{margin:0;cursor:pointer;font-size:14px}
+#impBox:empty{display:none}
+#impBox{margin:0 0 12px}
+#impBox .imp-sum{background:#f1f8f2;border:1px solid #cfe8d2;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.8;color:#2a2433}
+#impBox .imp-err{background:#fff4f4;border:1px solid #f1caca;border-radius:12px;padding:8px 12px;margin-top:8px;font-size:12px;line-height:1.7;color:#a33}
+#impBox .imp-note{font-size:11px;color:#7b7384;margin-top:6px}
+#impBox .imp-go{display:flex;gap:8px;margin-top:10px}
+#impBox .imp-go button{flex:1;padding:11px;border-radius:12px;border:0;font-weight:800;font-size:14px;background:#2e7d32;color:#fff}
+#impBox .imp-go button.x{flex:none;background:#fff;color:#2a2433;border:1px solid #e3dcd4}
+#impBox progress{width:100%;height:10px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -456,7 +469,8 @@ body:has(#services[style*="block"]) .svc-date .dw{font-size:15px;line-height:1.2
 <p>کاتی کردنەوە:</p><input type="time" class="tm" id="scOpen"><p>کاتی داخستن:</p><input type="time" class="tm" id="scClose">
 <button class="order-btn" onclick="saveSched()">پاشەکەوتکردن</button><p id="scMsg" class="order-msg"></p><p id="scNow" class="stat-note"></p></div></div>
 <div id="admStats" style="display:none"><div class="section-head"><h2>📊 داتای گشتی</h2><button class="back" onclick="closeStats()">← ڤەگەڕیان</button></div><div id="statBox"></div></div>
-<div id="admSecView" style="display:none"><div class="section-head"><h2 id="admSecTitle"></h2><button class="back" onclick="closeAdmSec()">← ڤەگەڕیان</button></div><div id="admTable" class="adm-wrap"></div><button class="fab" onclick="openForm()">+</button></div></section>
+<div id="admSecView" style="display:none"><div class="section-head"><h2 id="admSecTitle"></h2><button class="back" onclick="closeAdmSec()">← ڤەگەڕیان</button></div><div class="imp-row"><label class="action imp-btn">📥 فایلی Excel دابنێ<input id="impFile" type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden onchange="impFile(this)"></label><button class="action imp-tpl" onclick="impTemplate()">📄 نموونەی فایل</button></div><div id="impBox"></div>
+<div id="admTable" class="adm-wrap"></div><button class="fab" onclick="openForm()">+</button></div></section>
 <footer>Penguin</footer>
 </main>
 <button id="contactBtn" onclick="openContact()" aria-label="Contact">📞</button>
@@ -1091,6 +1105,141 @@ sortCP();buildCards();
   }catch(e){return '<div class="ord">⚠️ '+esc((o&&o.no)||"?")+' — '+esc(e.message)+'</div>'}}).join("")}
  window.archSt=function(k,s){const o=arch[k];if(!o)return;const was=o.st;o.st=s;renderArch();
   if(API_ON)api("/admin/order-status",{method:"POST",body:JSON.stringify({id:o.id,status:s})}).catch(()=>{o.st=was;renderArch();toast("⚠️ دۆخەکە پاشەکەوت نەکرا")})};
+})();
+
+/* ===== v9: Excel / CSV import into a section ===== */
+(function(){
+ const box=()=>$("impBox");
+ const say=(h)=>{box().innerHTML=h};
+ const norm=s=>String(s==null?"":s).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+ const num=v=>{let s=norm(v).replace(/[٬,\s]/g,"").replace(/٫/g,".").replace(/[^0-9.\-]/g,"");if(!s)return NaN;const n=parseFloat(s);return isNaN(n)?NaN:Math.round(n*100)/100};
+ const fixBarcode=v=>{let s=String(v==null?"":v).trim();if(/^\d+(\.\d+)?[eE]\+?\d+$/.test(s))s=Number(s).toFixed(0);else if(/^\d+\.0+$/.test(s))s=s.replace(/\.0+$/,"");return norm(s).trim()};
+ const KEYS={barcode:"barcode",bar_code:"barcode",code:"barcode","بارکۆد":"barcode",nameku:"ku",ku:"ku",kurdish:"ku","کوردی":"ku",namear:"ar",ar:"ar",arabic:"ar","عەرەبی":"ar",nameen:"en",en:"en",english:"en","ئینگلیزی":"en",price:"price","نرخ":"price",discountprice:"sale",discount:"sale",sale:"sale","نرخیداشکان":"sale",image:"img",photo:"img",img:"img",picture:"img","وێنە":"img"};
+ const hk=s=>KEYS[String(s||"").toLowerCase().replace(/[\s_\-]/g,"")];
+ /* ---------- zip / xlsx ---------- */
+ async function unzip(buf){
+  const u8=new Uint8Array(buf),dv=new DataView(buf);let e=-1;
+  for(let i=u8.length-22;i>=Math.max(0,u8.length-65557);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}
+  if(e<0)throw new Error("zip");
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const files={};
+  for(let k=0;k<n;k++){if(dv.getUint32(p,true)!==0x02014b50)break;
+   const method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+   files[new TextDecoder().decode(u8.subarray(p+46,p+46+nl))]={method,csize,off};p+=46+nl+el+cl}
+  const read=async name=>{const f=files[name];if(!f)return null;const o=f.off,nl=dv.getUint16(o+26,true),el=dv.getUint16(o+28,true),s=o+30+nl+el,data=u8.subarray(s,s+f.csize);
+   if(f.method===0)return data.slice();if(f.method!==8)throw new Error("method");
+   if(typeof DecompressionStream==="undefined")throw new Error("nodecomp");
+   return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer())};
+  return {files,read,text:async n=>{const d=await read(n);return d?new TextDecoder().decode(d):null}}}
+ const xml=t=>new DOMParser().parseFromString(t,"application/xml");
+ const kids=(el,name)=>[...el.getElementsByTagName("*")].filter(x=>x.localName===name);
+ const resolve=(base,t)=>t[0]==="/"?t.slice(1):new URL(t,"http://x/"+base).pathname.slice(1);
+ const colIdx=ref=>{const m=/^([A-Z]+)/i.exec(ref||"");let n=0;if(m)for(const ch of m[1].toUpperCase())n=n*26+ch.charCodeAt(0)-64;return n-1};
+ async function readXlsx(buf){
+  const z=await unzip(buf);
+  const wb=await z.text("xl/workbook.xml");let sheetPath="xl/worksheets/sheet1.xml",relId=null;
+  if(wb){const sh=kids(xml(wb),"sheet")[0];if(sh)relId=sh.getAttribute("r:id")||sh.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id")}
+  const wrels=await z.text("xl/_rels/workbook.xml.rels");
+  if(wrels&&relId){const r=kids(xml(wrels),"Relationship").find(x=>x.getAttribute("Id")===relId);if(r)sheetPath=resolve("xl/workbook.xml",r.getAttribute("Target"))}
+  const sx=await z.text(sheetPath);if(!sx)throw new Error("nosheet");
+  const ss=[];const sst=await z.text("xl/sharedStrings.xml");
+  if(sst)for(const si of kids(xml(sst),"si")){const rs=[...si.children].filter(c=>c.localName==="r");const parts=rs.length?rs.map(r=>kids(r,"t").map(t=>t.textContent).join("")):[...si.children].filter(c=>c.localName==="t").map(t=>t.textContent);ss.push(parts.join(""))}
+  const rows=[];
+  for(const row of kids(xml(sx),"row")){const n=parseInt(row.getAttribute("r"))||(rows.length+1),vals=[];
+   for(const c of [...row.children].filter(x=>x.localName==="c")){const i=colIdx(c.getAttribute("r")),t=c.getAttribute("t");let v="";
+    const ve=[...c.children].find(x=>x.localName==="v"),is=[...c.children].find(x=>x.localName==="is");
+    if(t==="s")v=ss[+((ve&&ve.textContent)||0)]||"";else if(t==="inlineStr"&&is)v=kids(is,"t").map(x=>x.textContent).join("");else v=ve?ve.textContent:"";
+    vals[i]=v}
+   rows.push({n,vals})}
+  /* floating pictures -> row */
+  const pics={};
+  try{const sr=await z.text(sheetPath.replace(/worksheets\/([^/]+)$/,"worksheets/_rels/$1.rels"));
+   if(sr){const d=kids(xml(sr),"Relationship").find(x=>/\/drawing$/.test(x.getAttribute("Type")||""));
+    if(d){const dp=resolve(sheetPath,d.getAttribute("Target")),dx=await z.text(dp),dr=await z.text(dp.replace(/drawings\/([^/]+)$/,"drawings/_rels/$1.rels"));
+     if(dx&&dr){const rmap={};kids(xml(dr),"Relationship").forEach(r=>rmap[r.getAttribute("Id")]=resolve(dp,r.getAttribute("Target")));
+      for(const a of [...xml(dx).documentElement.children]){const fr=kids(a,"from")[0],bl=kids(a,"blip")[0];if(!fr||!bl)continue;
+       const row0=kids(fr,"row")[0],rid=bl.getAttribute("r:embed")||bl.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","embed");
+       if(!row0||!rid||!rmap[rid])continue;const rn=parseInt(row0.textContent)+1;if(pics[rn])continue;
+       const bytes=await z.read(rmap[rid]);if(!bytes)continue;const ext=(rmap[rid].split(".").pop()||"").toLowerCase();
+       const mime={png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",webp:"image/webp",bmp:"image/bmp"}[ext];if(!mime)continue;
+       pics[rn]=new Blob([bytes],{type:mime})}}}}}catch(e){}
+  return {rows,pics}}
+ /* ---------- csv ---------- */
+ function readCsv(text){
+  text=text.replace(/^\ufeff/,"");const first=text.split(/\r?\n/)[0]||"";
+  const d=[",",";","\t"].map(c=>[c,first.split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const rows=[];let row=[],cur="",q=false,ln=1;
+  for(let i=0;i<text.length;i++){const ch=text[i];
+   if(q){if(ch==='"'){if(text[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}
+   else if(ch==='"')q=true;else if(ch===d){row.push(cur);cur=""}
+   else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&text[i+1]==="\n")i++;row.push(cur);cur="";rows.push({n:ln,vals:row});row=[];ln++}
+   else cur+=ch}
+  if(cur||row.length){row.push(cur);rows.push({n:ln,vals:row})}
+  return {rows,pics:{}}}
+ /* ---------- image helpers ---------- */
+ async function toJpeg(blob){
+  const bmp=await createImageBitmap(blob);let max=480,q=.78,out="";
+  for(let t=0;t<4;t++){const s=Math.min(1,max/Math.max(bmp.width,bmp.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(bmp.width*s));c.height=Math.max(1,Math.round(bmp.height*s));
+   const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);
+   out=c.toDataURL("image/jpeg",q);if(out.length<250000)break;max=Math.round(max*.75);q=Math.max(.45,q-.12)}
+  if(bmp.close)bmp.close();return out.length<290000?out:""}
+ /* ---------- main ---------- */
+ let ready=[],impRoom=0;
+ window.impTemplate=function(){
+  const csv="\ufeffBarcode,Name_KU,Name_AR,Name_EN,Price,Discount_Price,Image\n,نانی ڕۆژانە,خبز يومي,Daily bread,1500,1250,\n";
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="penguin-products-template.csv";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
+ window.impFile=async function(inp){
+  const f=inp.files&&inp.files[0];inp.value="";if(!f)return;
+  impRoom=curRoom;ready=[];say('<div class="imp-sum">⏳ فایلەکە دەخوێندرێتەوە...</div>');
+  try{
+   const low=f.name.toLowerCase();let data;
+   if(low.endsWith(".xls")){say('<div class="imp-err">⚠️ فایلی .xls ی کۆن پشتگیری ناکرێت. لە Excel بە شێوەی <b>.xlsx</b> یان <b>.csv</b> هەڵیبگرە.</div>');return}
+   if(low.endsWith(".csv")||f.type==="text/csv")data=readCsv(await f.text());else data=await readXlsx(await f.arrayBuffer());
+   const rows=data.rows.filter(r=>r.vals.some(v=>String(v==null?"":v).trim()!==""));
+   if(!rows.length){say('<div class="imp-err">⚠️ فایلەکە بەتاڵە.</div>');return}
+   let map={};const hdr=rows[0].vals.map(hk);let body=rows;
+   if(hdr.some(Boolean)){hdr.forEach((k,i)=>{if(k&&map[k]==null)map[k]=i});body=rows.slice(1)}
+   else map={barcode:0,ku:1,ar:2,en:3,price:4,sale:5,img:6};
+   const errs=[],seen=new Set(),have=new Set(customProducts.map(p=>p.barcode).filter(Boolean));
+   const cell=(r,k)=>map[k]==null?"":String(r.vals[map[k]]==null?"":r.vals[map[k]]).trim();
+   let imgs=0,imgBad=0,k=0;
+   for(const r of body){k++;
+    const ku=cell(r,"ku"),ar=cell(r,"ar"),en=cell(r,"en"),pr=num(cell(r,"price")),slRaw=cell(r,"sale"),sl=slRaw?num(slRaw):0,bc=fixBarcode(cell(r,"barcode"));
+    const miss=[["کوردی",ku],["عەرەبی",ar],["ئینگلیزی",en]].filter(x=>!x[1]).map(x=>x[0]);
+    if(miss.length){errs.push("ڕیزی "+r.n+": ناوی "+miss.join(" و ")+" نییە");continue}
+    if(!(pr>0)){errs.push("ڕیزی "+r.n+": نرخ نییە یان هەڵەیە");continue}
+    if(slRaw&&(isNaN(sl)||sl<=0)){errs.push("ڕیزی "+r.n+": نرخی داشکاندن هەڵەیە");continue}
+    if(sl&&sl>=pr){errs.push("ڕیزی "+r.n+": نرخی داشکاندن دەبێت کەمتر بێت لە نرخ");continue}
+    if(bc&&(have.has(bc)||seen.has(bc))){errs.push("ڕیزی "+r.n+": بارکۆدی "+bc+" پێشتر هەیە");continue}
+    if(bc)seen.add(bc);
+    let photo="";const iv=cell(r,"img");
+    try{
+     if(data.pics[r.n]){photo=await toJpeg(data.pics[r.n]);if(photo)imgs++;else imgBad++}
+     else if(/^https?:\/\//i.test(iv)){const resp=await fetch(iv,{mode:"cors"});if(!resp.ok)throw 0;photo=await toJpeg(await resp.blob());if(photo)imgs++;else imgBad++}
+     else if(iv)imgBad++;
+    }catch(e){imgBad++;photo=""}
+    ready.push({room:impRoom,barcode:bc,names:{ku,ar,en},name:ku,price:pr,sale:sl||0,photo,stock:0});
+    if(k%5===0)say('<div class="imp-sum">⏳ '+k+' / '+body.length+'<progress max="'+body.length+'" value="'+k+'"></progress></div>')}
+   let h='<div class="imp-sum">📄 <b>'+esc(f.name)+'</b><br>✅ ئامادەیە: <b>'+ready.length+'</b> بەرهەم'+(errs.length?' · ⚠️ نەگونجاو: <b>'+errs.length+'</b>':'')+'<br>🖼️ وێنە: <b>'+imgs+'</b>'+(imgBad?' · نەهێنرا: <b>'+imgBad+'</b>':'')+'</div>';
+   if(errs.length)h+='<div class="imp-err">'+errs.slice(0,12).map(esc).join("<br>")+(errs.length>12?'<br>... و '+(errs.length-12)+' ڕیزی تر':'')+'<br><i>ئەم ڕیزانە زیاد ناکرێن.</i></div>';
+   if(imgBad)h+='<div class="imp-note">وێنەکان تەنیا ئەگەر وەک وێنە لەناو فایلەکە دانرابن (Insert → Pictures) یان لینکی http بن دەهێنرێن.</div>';
+   if(ready.length)h+='<div class="imp-go"><button onclick="impCommit()">✅ زیادکردنی '+ready.length+' بەرهەم</button><button class="x" onclick="impCancel()">✕</button></div>';
+   say(h)
+  }catch(e){ready=[];say('<div class="imp-err">⚠️ فایلەکە نەخوێندرایەوە ('+esc(e&&e.message||e)+'). دڵنیابە فایلی .xlsx یان .csv ـە.</div>')}};
+ window.impCancel=function(){ready=[];say("")};
+ window.impCommit=async function(){
+  const list=ready.slice();ready=[];if(!list.length)return;let ok=0,bad=0,quota=false;
+  say('<div class="imp-sum">⏳ زیادکردن... <progress max="'+list.length+'" value="0"></progress></div>');
+  const prog=()=>{const p=box().querySelector("progress");if(p)p.value=ok+bad};
+  if(API_ON){
+   let i=0;const worker=async()=>{while(i<list.length){const p=list[i++];
+    try{const r=await api("/admin/product",{method:"POST",body:JSON.stringify({data:{room:p.room,barcode:p.barcode,names:p.names,name:p.name,price:p.price,sale:p.sale||0,photo:p.photo||"",icon:"",hold:0}})});p.id=r.id;customProducts.push(p);ok++}
+    catch(e){bad++}prog()}};
+   await Promise.all([worker(),worker(),worker()]);
+  }else{
+   const added=[];for(const p of list){customProducts.push(p);added.push(p)}
+   if(!savePs()){added.forEach(p=>{const j=customProducts.indexOf(p);if(j>=0)customProducts.splice(j,1)});quota=true;bad=list.length}else ok=list.length}
+  sortCP();if($("admSecView").style.display==="block"&&curRoom===impRoom)renderAdmTable();renderAdmin();
+  say('<div class="imp-sum">'+(ok?'✅ <b>'+ok+'</b> بەرهەم زیاد کرا.':'')+(bad?'<br>⚠️ <b>'+bad+'</b> بەرهەم زیاد نەکرا'+(quota?' (شوێن پڕە، وێنەی کەمتر بەکاربهێنە)':' (هەڵەی سێرڤەر، دووبارە هەوڵ بدەرەوە)')+'.':'')+'</div>')};
 })();
 
 loadCatalog();
