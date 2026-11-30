@@ -372,6 +372,16 @@ body:has(#services[style*="block"]) .svc-date{padding:6px 14px;gap:0;margin:4px 
 body:has(#services[style*="block"]) .svc-date .dd{font-size:20px;line-height:1.25}
 body:has(#services[style*="block"]) .svc-date .dw{font-size:15px;line-height:1.2}
 .house.wait{opacity:0}
+
+/* ===== v7: share modal (same look as contact, softer glow) ===== */
+#shareSheet{align-items:center;background:#000c}
+#shareSheet .cs-box{width:calc(100% - 44px);max-width:340px;background:linear-gradient(165deg,#111e33,#0a1322);color:#fff;border:1.5px solid rgba(34,230,242,.55);border-radius:26px;padding:30px 20px 22px;gap:12px;box-shadow:0 0 10px rgba(34,230,242,.18),inset 0 0 10px rgba(34,230,242,.06);animation:csPop .22s ease-out}
+#shareSheet .cs-box>b{font-size:17px;color:#d6eef7;text-align:center}
+#shareSheet .cs-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:13px;border-radius:16px;font-size:16px;font-weight:800;text-decoration:none;background:rgba(255,255,255,.06)!important;color:#fff;border:1px solid rgba(255,255,255,.16)!important}
+#shareSheet .cs-btn.wa{background:#25d366!important;border-color:#25d366!important;color:#052e16}
+#shareSheet #shTG{background:#229ed9!important;border-color:#229ed9!important;color:#fff}
+#shareSheet .cs-btn:last-child{color:#22e6f2;border-color:rgba(34,230,242,.45)!important}
+#shareSheet .cs-x{position:absolute;top:10px;right:12px;left:auto;width:34px;height:34px;border-radius:50%;border:1px solid #ffffff22;background:#ffffff10;color:#fff;font-size:15px}
 </style>
 </head>
 <body>
@@ -974,6 +984,25 @@ sortCP();buildCards();
    rooms.forEach(r=>{if(secs.ovr[r.id])Object.assign(r,secs.ovr[r.id])});secs.custom.forEach(x=>rooms.push({...x,items:[],icons:[]}));buildCards();cached=true}}catch(e){}
  if(!cached&&house){house.classList.add("wait");setTimeout(()=>house.classList.remove("wait"),3000)}
  const _lc=loadCatalog;loadCatalog=async function(){try{await _lc()}finally{if(house)house.classList.remove("wait")}};
+})();
+
+/* ===== v7: admin orders list never blank (safe render + visible error) ===== */
+(function(){
+ renderOrders=function(){
+  const list=Array.isArray(orders)?orders:[];
+  const rows=list.map((o,k)=>({o,k})).reverse().map(({o,k})=>{try{
+   const items=Array.isArray(o.items)?o.items:[];
+   const loc=o.loc&&o.loc.lat!=null?`<div>🗺️ <a href="https://maps.google.com/?q=${esc(o.loc.lat)},${esc(o.loc.lng)}" target="_blank" rel="noopener">Google Maps</a></div>`:"";
+   return `<div class="ord"><div><b>${esc(o.no||("#"+o.id))}</b> · ${esc(o.date||"")} · ${ST[o.st]||esc(o.st)}</div><div>👤 ${esc(o.name||"")} · <a href="tel:${esc(o.phone||"")}">${esc(o.phone||"")}</a></div>${o.brand?`<div>📂 ${esc(o.brand)}</div>`:""}<div>📍 ${esc(o.addr||"")}</div>${loc}${o.note?`<div style="background:#fff3bf;border-radius:8px;padding:6px 8px;margin:4px 0">🟨 ${esc(o.note)}</div>`:""}<ul>${items.map(i=>`<li>${esc(i&&i.name||"")} × ${esc(i&&i.n||1)}</li>`).join("")}</ul><div><b>${money(Number(o.total)||0)}</b></div><div class="st">${Object.keys(ST).map(s=>`<button class="${o.st===s?"on":""}" onclick="setSt(${k},'${s}')">${ST[s]}</button>`).join("")}</div></div>`
+  }catch(e){return `<div class="ord">⚠️ ${esc((o&&o.no)||"?")} — ${esc(e.message)}</div>`}});
+  $("ordList").innerHTML=rows.length?rows.join(""):'<p class="order-msg" style="color:#7b7384">هێشتا هیچ داواکارییەک نییە</p>'};
+ openOrders=async function(){
+  $("admMain").style.display="none";$("admSecView").style.display="none";$("admOrders").style.display="block";
+  $("ordList").innerHTML='<p class="order-msg" style="color:#7b7384">...</p>';window.scrollTo(0,0);
+  let err="";
+  if(API_ON){try{await loadOrders()}catch(e){err=e&&e.status?"http "+e.status:String(e&&e.message||e)}}
+  renderOrders();
+  if(err)$("ordList").insertAdjacentHTML("afterbegin",'<p class="order-msg" style="color:#c62828">⚠️ نەتوانرا داواکارییەکان بهێنرێن ('+esc(err)+')</p>')};
 })();
 
 loadCatalog();
