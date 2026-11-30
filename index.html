@@ -365,6 +365,13 @@ body:has(#services[style*="block"]) .svc-date{flex-direction:column-reverse;just
 body:has(#services[style*="block"]) .svc-date .dd{font-size:26px;font-weight:800;color:#fff;text-align:center}
 body:has(#services[style*="block"]) .svc-date .dw{font-size:18px;font-weight:800;color:#ffb454;text-shadow:none}
 body:has(#services[style*="block"]) .svc-card:has(#svcPray){border:0;box-shadow:none}
+
+/* ===== v6: services title really hidden, thinner date card, no flash of old names ===== */
+body:has(#services[style*="block"]) #svcTitle{display:none!important}
+body:has(#services[style*="block"]) .svc-date{padding:6px 14px;gap:0;margin:4px 0 8px}
+body:has(#services[style*="block"]) .svc-date .dd{font-size:20px;line-height:1.25}
+body:has(#services[style*="block"]) .svc-date .dw{font-size:15px;line-height:1.2}
+.house.wait{opacity:0}
 </style>
 </head>
 <body>
@@ -954,6 +961,19 @@ sortCP();buildCards();
  const _sh=show;show=function(id){_sh(id);if(id==="admin"||id==="adminLogin")clearQ()};
  const CL={ck:["📞 پەیوەندیێ بکە","پەیوەندیمان پێوە بکە"],ar:["📞 اتصال","اتصل بنا"],en:["📞 Call","Contact us"]};
  const _oc=openContact;openContact=function(){_oc();const l=CL[lang]||CL.ck;$("csCall").textContent=l[0];$("csTitle").textContent=l[1];$("csWa").textContent="💬 WhatsApp"};
+})();
+
+/* ===== v6: show the real section names instantly (cache), never the old defaults ===== */
+(function(){
+ const house=document.querySelector(".house");
+ const _api=api;api=async function(path,opt){const d=await _api(path,opt);
+  if(path==="/catalog"&&d){try{localStorage.setItem("ph_cat_cache",JSON.stringify({secs:d.secs||{},hidden:d.hidden||[]}))}catch(e){}}return d};
+ let cached=false;
+ try{const c=JSON.parse(localStorage.getItem("ph_cat_cache")||"null");
+  if(c){secs=Object.assign({ovr:{},custom:[],del:[]},c.secs||{});hid=new Set(c.hidden||[]);rooms.length=BASE_N;
+   rooms.forEach(r=>{if(secs.ovr[r.id])Object.assign(r,secs.ovr[r.id])});secs.custom.forEach(x=>rooms.push({...x,items:[],icons:[]}));buildCards();cached=true}}catch(e){}
+ if(!cached&&house){house.classList.add("wait");setTimeout(()=>house.classList.remove("wait"),3000)}
+ const _lc=loadCatalog;loadCatalog=async function(){try{await _lc()}finally{if(house)house.classList.remove("wait")}};
 })();
 
 loadCatalog();
