@@ -357,6 +357,14 @@ body:has(#services[style*="block"]) .pr small{color:#9db0c4}
 body:has(#services[style*="block"]) .pr.nx{background:#ffd23f;border-color:#ffd23f;color:#1b1400;box-shadow:0 0 14px #ffd23f88}
 body:has(#services[style*="block"]) .pr.nx small{color:#3b2e00}
 body:has(#services[style*="block"]) .cv-cta{background:linear-gradient(135deg,#22e6f2,#3d7bff);color:#06202a;box-shadow:0 0 18px #22e6f277}
+
+/* ===== v5: services - date on top, faint frame, no prayer frame ===== */
+body:has(#services[style*="block"]) #svcTitle{display:none}
+body:has(#services[style*="block"]) #services .section-head{justify-content:flex-end}
+body:has(#services[style*="block"]) .svc-date{flex-direction:column-reverse;justify-content:center;align-items:center;gap:4px;padding:14px 16px;border:1px solid rgba(255,255,255,.08);box-shadow:none}
+body:has(#services[style*="block"]) .svc-date .dd{font-size:26px;font-weight:800;color:#fff;text-align:center}
+body:has(#services[style*="block"]) .svc-date .dw{font-size:18px;font-weight:800;color:#ffb454;text-shadow:none}
+body:has(#services[style*="block"]) .svc-card:has(#svcPray){border:0;box-shadow:none}
 </style>
 </head>
 <body>
