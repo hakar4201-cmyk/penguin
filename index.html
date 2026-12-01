@@ -409,6 +409,8 @@ body:has(#services[style*="block"]) .svc-date .dw{font-size:15px;line-height:1.2
 #impBox .imp-go button{flex:1;padding:11px;border-radius:12px;border:0;font-weight:800;font-size:14px;background:#2e7d32;color:#fff}
 #impBox .imp-go button.x{flex:none;background:#fff;color:#2a2433;border:1px solid #e3dcd4}
 #impBox progress{width:100%;height:10px;margin-top:6px}
+
+#impBox .imp-pick{display:block;flex:1;text-align:center;padding:11px;border-radius:12px;background:#1565c0;color:#fff;font-weight:800;font-size:14px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1107,7 +1109,7 @@ sortCP();buildCards();
   if(API_ON)api("/admin/order-status",{method:"POST",body:JSON.stringify({id:o.id,status:s})}).catch(()=>{o.st=was;renderArch();toast("⚠️ دۆخەکە پاشەکەوت نەکرا")})};
 })();
 
-/* ===== v9: Excel / CSV import into a section ===== */
+/* ===== v10: Excel / CSV import (names fallback + pictures by file name / ZIP) ===== */
 (function(){
  const box=()=>$("impBox");
  const say=(h)=>{box().innerHTML=h};
@@ -1183,7 +1185,34 @@ sortCP();buildCards();
    out=c.toDataURL("image/jpeg",q);if(out.length<250000)break;max=Math.round(max*.75);q=Math.max(.45,q-.12)}
   if(bmp.close)bmp.close();return out.length<290000?out:""}
  /* ---------- main ---------- */
- let ready=[],impRoom=0;
+ let ready=[],impRoom=0,meta={f:"",errs:[],bad:0,miss:[]};
+ function render(){
+  const imgs=ready.filter(p=>p.photo).length,pend=ready.filter(p=>!p.photo&&p._name).length,errs=meta.errs;
+  let h='<div class="imp-sum">📄 <b>'+esc(meta.f)+'</b><br>✅ ئامادەیە: <b>'+ready.length+'</b> بەرهەم'+(errs.length?' · ⚠️ نەگونجاو: <b>'+errs.length+'</b>':'')+'<br>🖼️ وێنە: <b>'+imgs+'</b>'+(pend?' · چاوەڕێی وێنە: <b>'+pend+'</b>':'')+(meta.bad?' · نەهێنرا: <b>'+meta.bad+'</b>':'')+'</div>';
+  if(errs.length)h+='<div class="imp-err">'+errs.slice(0,12).map(esc).join("<br>")+(errs.length>12?'<br>... و '+(errs.length-12)+' ڕیزی تر':'')+'<br><i>ئەم ڕیزانە زیاد ناکرێن.</i></div>';
+  if(pend)h+='<div class="imp-note" style="font-size:12px;margin:8px 0">🖼️ لە ستوونی photo تەنیا ناوی وێنەکان نووسراوە و خودی وێنەکان لەناو فایلی Excel نین. وێنەکان (یان فایلی ZIP ی فۆڵدەرەکە) هەڵبژێرە با خۆکارانە بخرێنە سەر بەرهەمەکان.</div><div class="imp-go"><label class="imp-pick">📷 وێنەکان هەڵبژێرە<input type="file" multiple accept="image/*,.zip,application/zip" hidden onchange="impPics(this)"></label></div>';
+  if(meta.miss.length)h+='<div class="imp-err">وێنەی نەدۆزرایەوە ('+meta.miss.length+'):<br>'+meta.miss.slice(0,8).map(esc).join("<br>")+(meta.miss.length>8?'<br>...':'')+'</div>';
+  if(ready.length)h+='<div class="imp-go"><button onclick="impCommit()">✅ زیادکردنی '+ready.length+' بەرهەم</button><button class="x" onclick="impCancel()">✕</button></div>';
+  say(h)}
+ const mimeOf=n=>({png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",webp:"image/webp",bmp:"image/bmp"}[(String(n).split(".").pop()||"").toLowerCase()]||"image/jpeg");
+ window.impPics=async function(inp){
+  const files=[...inp.files];inp.value="";if(!files.length)return;
+  const key=n=>String(n||"").split(/[\\/]/).pop().toLowerCase(),strip=n=>n.replace(/\.[a-z0-9]+$/,"");
+  say('<div class="imp-sum">⏳ وێنەکان دەخوێندرێنەوە...</div>');
+  const pool=new Map();
+  try{for(const f of files){
+   if(/\.zip$/i.test(f.name)){const z=await unzip(await f.arrayBuffer());
+    for(const nm of Object.keys(z.files)){if(!/\.(jpe?g|png|webp|gif|bmp)$/i.test(nm)||/__MACOSX/.test(nm))continue;const bytes=await z.read(nm);if(bytes)pool.set(key(nm),new Blob([bytes],{type:mimeOf(nm)}))}}
+   else pool.set(key(f.name),f)}}
+  catch(e){say('<div class="imp-err">⚠️ نەتوانرا بخوێندرێتەوە ('+esc(e&&e.message||e)+')</div>');return}
+  const pend=ready.filter(p=>!p.photo&&p._name),miss=[];let k=0;
+  for(const p of pend){k++;const nm=key(p._name);let blob=pool.get(nm);
+   if(!blob&&p.barcode)for(const [fn,b] of pool){if(/^[._\-]/.test(fn.slice(p.barcode.length))&&fn.startsWith(p.barcode)){blob=b;break}}
+   if(!blob){const base=strip(nm);for(const [fn,b] of pool){if(strip(fn)===base){blob=b;break}}}
+   if(blob){try{p.photo=await toJpeg(blob)}catch(e){}}
+   if(!p.photo)miss.push(p._name);
+   if(k%3===0)say('<div class="imp-sum">⏳ '+k+' / '+pend.length+'<progress max="'+pend.length+'" value="'+k+'"></progress></div>')}
+  meta.miss=miss;render()};
  window.impTemplate=function(){
   const csv="\ufeffBarcode,Name_KU,Name_AR,Name_EN,Price,Discount_Price,Image\n,نانی ڕۆژانە,خبز يومي,Daily bread,1500,1250,\n";
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="penguin-products-template.csv";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
@@ -1203,31 +1232,27 @@ sortCP();buildCards();
    const cell=(r,k)=>map[k]==null?"":String(r.vals[map[k]]==null?"":r.vals[map[k]]).trim();
    let imgs=0,imgBad=0,k=0;
    for(const r of body){k++;
-    const ku=cell(r,"ku"),ar=cell(r,"ar"),en=cell(r,"en"),pr=num(cell(r,"price")),slRaw=cell(r,"sale"),sl=slRaw?num(slRaw):0,bc=fixBarcode(cell(r,"barcode"));
-    const miss=[["کوردی",ku],["عەرەبی",ar],["ئینگلیزی",en]].filter(x=>!x[1]).map(x=>x[0]);
-    if(miss.length){errs.push("ڕیزی "+r.n+": ناوی "+miss.join(" و ")+" نییە");continue}
+    const ku0=cell(r,"ku"),ar0=cell(r,"ar"),en0=cell(r,"en"),pr=num(cell(r,"price")),slRaw=cell(r,"sale"),sl=slRaw?num(slRaw):0,bc=fixBarcode(cell(r,"barcode"));
+    const any=en0||ku0||ar0,ku=ku0||any,ar=ar0||any,en=en0||any;
+    if(!any){errs.push("ڕیزی "+r.n+": ناوی بەرهەم نییە");continue}
     if(!(pr>0)){errs.push("ڕیزی "+r.n+": نرخ نییە یان هەڵەیە");continue}
     if(slRaw&&(isNaN(sl)||sl<=0)){errs.push("ڕیزی "+r.n+": نرخی داشکاندن هەڵەیە");continue}
     if(sl&&sl>=pr){errs.push("ڕیزی "+r.n+": نرخی داشکاندن دەبێت کەمتر بێت لە نرخ");continue}
     if(bc&&(have.has(bc)||seen.has(bc))){errs.push("ڕیزی "+r.n+": بارکۆدی "+bc+" پێشتر هەیە");continue}
     if(bc)seen.add(bc);
-    let photo="";const iv=cell(r,"img");
+    let photo="",iname="";const iv=cell(r,"img");
     try{
      if(data.pics[r.n]){photo=await toJpeg(data.pics[r.n]);if(photo)imgs++;else imgBad++}
      else if(/^https?:\/\//i.test(iv)){const resp=await fetch(iv,{mode:"cors"});if(!resp.ok)throw 0;photo=await toJpeg(await resp.blob());if(photo)imgs++;else imgBad++}
-     else if(iv)imgBad++;
+     else if(iv)iname=iv;
     }catch(e){imgBad++;photo=""}
-    ready.push({room:impRoom,barcode:bc,names:{ku,ar,en},name:ku,price:pr,sale:sl||0,photo,stock:0});
+    ready.push({room:impRoom,barcode:bc,names:{ku,ar,en},name:ku,price:pr,sale:sl||0,photo,stock:0,_name:iname});
     if(k%5===0)say('<div class="imp-sum">⏳ '+k+' / '+body.length+'<progress max="'+body.length+'" value="'+k+'"></progress></div>')}
-   let h='<div class="imp-sum">📄 <b>'+esc(f.name)+'</b><br>✅ ئامادەیە: <b>'+ready.length+'</b> بەرهەم'+(errs.length?' · ⚠️ نەگونجاو: <b>'+errs.length+'</b>':'')+'<br>🖼️ وێنە: <b>'+imgs+'</b>'+(imgBad?' · نەهێنرا: <b>'+imgBad+'</b>':'')+'</div>';
-   if(errs.length)h+='<div class="imp-err">'+errs.slice(0,12).map(esc).join("<br>")+(errs.length>12?'<br>... و '+(errs.length-12)+' ڕیزی تر':'')+'<br><i>ئەم ڕیزانە زیاد ناکرێن.</i></div>';
-   if(imgBad)h+='<div class="imp-note">وێنەکان تەنیا ئەگەر وەک وێنە لەناو فایلەکە دانرابن (Insert → Pictures) یان لینکی http بن دەهێنرێن.</div>';
-   if(ready.length)h+='<div class="imp-go"><button onclick="impCommit()">✅ زیادکردنی '+ready.length+' بەرهەم</button><button class="x" onclick="impCancel()">✕</button></div>';
-   say(h)
+   meta={f:f.name,errs,bad:imgBad,miss:[]};render()
   }catch(e){ready=[];say('<div class="imp-err">⚠️ فایلەکە نەخوێندرایەوە ('+esc(e&&e.message||e)+'). دڵنیابە فایلی .xlsx یان .csv ـە.</div>')}};
  window.impCancel=function(){ready=[];say("")};
  window.impCommit=async function(){
-  const list=ready.slice();ready=[];if(!list.length)return;let ok=0,bad=0,quota=false;
+  const list=ready.map(p=>{const c=Object.assign({},p);delete c._name;return c});ready=[];if(!list.length)return;let ok=0,bad=0,quota=false;
   say('<div class="imp-sum">⏳ زیادکردن... <progress max="'+list.length+'" value="0"></progress></div>');
   const prog=()=>{const p=box().querySelector("progress");if(p)p.value=ok+bad};
   if(API_ON){
